@@ -1,17 +1,13 @@
 package com.lukasz.nonogram.screens.camera.tools
 
 import android.util.Log
-import androidx.core.graphics.createBitmap
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.lukasz.nonogram.extensions.getBitmap
 import com.lukasz.nonogram.screens.camera.model.ExtractedHint
 import com.lukasz.nonogram.screens.camera.model.ExtractedHints
-import org.opencv.android.Utils
-import org.opencv.core.Mat
-import org.opencv.core.Size
-import org.opencv.imgproc.Imgproc
 import java.util.concurrent.atomic.AtomicInteger
 
 
@@ -32,7 +28,7 @@ class BoardProcessor() {
 
         @Synchronized
         fun print(expectedRows: Int) {
-            Log.i("Alicja", "=== Zebrane wskazówki ===")
+            Log.i("BoardProcessor hints", "=== Reconstructed hints ===")
 
             for (row in 0 until expectedRows) {
                 if (row in ignoredRows) {
@@ -44,7 +40,7 @@ class BoardProcessor() {
                     ?.key
                     .orEmpty()
 
-                Log.i("Alicja", "Row $row: $best")
+                Log.i("BoardProcessor hints", "Row $row: $best")
             }
         }
     }
@@ -56,7 +52,6 @@ class BoardProcessor() {
     fun recognize(hints: ExtractedHints) {
         val rows = hints.rows
         if (rows.isEmpty()) {
-            Log.i("Alicja", "Brak wierszy do rozpoznania")
             return
         }
 
@@ -67,14 +62,14 @@ class BoardProcessor() {
                 val decoded = decodeRow(elements)
 
                 Log.d(
-                    "AlicjaOCR",
-                    "STAT_ADD row=${row.number}, decoded=$decoded, ignored=${row.number == 0}"
+                    "BoardProcessor",
+                    "Added to row statistics row=${row.number}, decoded=$decoded"
                 )
 
                 statistics.add(row.number, decoded)
 
                 if (remaining.decrementAndGet() == 0) {
-                    Log.d("AlicjaOCR", "ALL_ROWS_DONE count=${rows.size}")
+                    Log.d("BoardProcessor", "All rows were processed")
                     statistics.print(expectedRows = rows.size)
                 }
             }
@@ -88,41 +83,13 @@ class BoardProcessor() {
         val sourceImage = hint.image
 
         if (sourceImage.empty()) {
-            Log.w("AlicjaOCR", "EMPTY_IMAGE row=${hint.number}")
+            Log.w("BoardProcessor", "Empty image for row=${hint.number}")
             onSuccess(emptyList())
             return
         }
 
-        val minSize = 64.0
-        val scale = maxOf(
-            1.0,
-            minSize / sourceImage.cols(),
-            minSize / sourceImage.rows()
-        )
-
-        val resized = Mat()
-        Imgproc.resize(
-            sourceImage,
-            resized,
-            Size(
-                sourceImage.cols() * scale,
-                sourceImage.rows() * scale
-            ),
-            0.0,
-            0.0,
-            Imgproc.INTER_CUBIC
-        )
-
-        Log.d(
-            "AlicjaOCR",
-            "RESIZED row=${hint.number}, " +
-                    "${sourceImage.cols()}x${sourceImage.rows()} -> " +
-                    "${resized.cols()}x${resized.rows()}, scale=$scale"
-        )
-
-        val bitmap = createBitmap(resized.cols(), resized.rows())
-        Utils.matToBitmap(resized, bitmap)
-        resized.release()
+        val bitmap = sourceImage.getBitmap()
+        sourceImage.release()
 
         recognizer.process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener { result ->
@@ -130,11 +97,15 @@ class BoardProcessor() {
                     .flatMap { it.lines }
                     .flatMap { it.elements }
 
-                Log.d("AlicjaOCR", "RAW row=${hint.number} text='${result.text}'")
+                Log.d(
+                    "BoardProcessor",
+                    "Detected raw text for row=${hint.number} text='${result.text}'"
+                )
+
                 elements.forEachIndexed { index, element ->
                     Log.d(
-                        "AlicjaOCR",
-                        "ELEMENT row=${hint.number} index=$index " +
+                        "BoardProcessor",
+                        "Detected element row=${hint.number} index=$index " +
                                 "text='${element.text}' box=${element.boundingBox}"
                     )
                 }
@@ -142,7 +113,7 @@ class BoardProcessor() {
                 onSuccess(elements)
             }
             .addOnFailureListener { error ->
-                Log.e("AlicjaOCR", "FAILURE row=${hint.number}", error)
+                Log.e("BoardProcessor", "FAILURE row=${hint.number}", error)
                 onSuccess(emptyList())
             }
             .addOnCompleteListener {

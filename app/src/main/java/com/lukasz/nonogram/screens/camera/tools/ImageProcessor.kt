@@ -88,7 +88,7 @@ class ImageProcessor() {
 
                 val output = Mat()
                 Imgproc.cvtColor(source, output, Imgproc.COLOR_GRAY2BGR)
-                
+
                 val pink = Scalar(180.0, 105.0, 255.0)
 
                 try {
@@ -283,9 +283,30 @@ class ImageProcessor() {
                 continue
             }
 
+            // Make sure the image meets the ML criteria
+            val minSize = 64.0
+            val scale = maxOf(
+                1.0,
+                minSize / image.cols(),
+                minSize / image.rows()
+            )
+
+            val resized = Mat()
+            Imgproc.resize(
+                image,
+                resized,
+                Size(
+                    image.cols() * scale,
+                    image.rows() * scale
+                ),
+                0.0,
+                0.0,
+                Imgproc.INTER_CUBIC
+            )
+
             extractedHints.add(
                 ExtractedHint(
-                    image = image,
+                    image = resized,
                     number = index,
                     orientation = orientation
                 )

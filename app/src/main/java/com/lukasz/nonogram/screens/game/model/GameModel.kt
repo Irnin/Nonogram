@@ -1,25 +1,38 @@
-package com.lukasz.nonogram.screens.game
+package com.lukasz.nonogram.screens.game.model
 
 import androidx.compose.runtime.mutableStateOf
+import com.lukasz.nonogram.screens.game.Fields
 
 class GameModel {
     var rows = 5
     var columns = 5
 
-    var rowHeaders = listOf(
+    val rowHeaders = listOf(
+        listOf(1, 1),
+        listOf(1, 1),
+        listOf(10),
+        listOf(1, 2, 2),
+        listOf(3, 1),
         listOf(1, 1, 1),
-        listOf(1, 1, 1),
-        listOf(1, 1, 1),
-        listOf(3),
-        listOf(1)
+        listOf(3, 1),
+        listOf(4, 2),
+        listOf(10),
+        listOf(1, 1)
     )
-    var columnHeaders = listOf(
-        listOf(3),
-        listOf(1),
-        listOf(5),
-        listOf(1),
-        listOf(3)
+    val columnHeaders = listOf(
+        listOf(7),
+        listOf(1, 1, 4),
+        listOf(1, 7),
+        listOf(3, 2),
+        listOf(1, 1),
+        listOf(1, 1),
+        listOf(2, 1),
+        listOf(1, 1, 1),
+        listOf(2, 3),
+        listOf(7)
     )
+
+    var hints: Hints = Hints(rowHeaders, columnHeaders)
 
     var board = MutableList(rows) {
         MutableList(columns) {
@@ -68,11 +81,11 @@ class GameModel {
 
     fun isSolved(): Boolean {
         val rowsMatch = (0 until rows).all { row ->
-            calculateRowHeader(row) == rowHeaders[row]
+            calculateRowHeader(row) == hints.rows[row]
         }
 
         val columnsMatch = (0 until columns).all { column ->
-            calculateColumnHeader(column) == columnHeaders[column]
+            calculateColumnHeader(column) == hints.columns[column]
         }
 
         return rowsMatch && columnsMatch

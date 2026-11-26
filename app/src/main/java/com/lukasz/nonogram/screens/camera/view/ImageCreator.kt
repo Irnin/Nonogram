@@ -93,8 +93,8 @@ class ImageCreator {
             255.0,
             Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C,
             Imgproc.THRESH_BINARY,
-            31,
-            10.0
+            41,
+            3.0
         )
 
         return binary

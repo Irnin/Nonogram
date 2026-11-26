@@ -64,7 +64,6 @@ class ImageProcessor() {
 
         val source = gray.clone()
         val bitmap = createBitmap(source.cols(), source.rows())
-
         val rgba = Mat()
 
         try {
@@ -87,11 +86,24 @@ class ImageProcessor() {
         recognizer.process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener { visionText ->
 
-                val output = source.clone()
+                val output = Mat()
+                Imgproc.cvtColor(source, output, Imgproc.COLOR_GRAY2BGR)
+                
+                val pink = Scalar(180.0, 105.0, 255.0)
 
                 try {
-                    for (block in visionText.textBlocks) {
-                        val bounds = block.boundingBox ?: continue
+                    val numberRegex = Regex("[0-9]+")
+
+                    val numbers = visionText.textBlocks
+                        .flatMap { it.lines }
+                        .flatMap { it.elements }
+                        .filter { element ->
+                            numberRegex.matches(element.text)
+                        }
+
+                    for (element in numbers) {
+
+                        val bounds = element.boundingBox ?: continue
 
                         val left = bounds.left.coerceIn(0, output.cols() - 1)
                         val top = bounds.top.coerceIn(0, output.rows() - 1)
@@ -100,41 +112,54 @@ class ImageProcessor() {
 
                         if (right <= left || bottom <= top) continue
 
-                        Log.d("OCR", "Tekst: ${block.text}, bounds: $bounds")
+                        Log.d(
+                            "OCR",
+                            "Liczba: ${element.text}, bounds: $bounds"
+                        )
 
+                        // Prostokąt wokół elementu zawierającego cyfry
                         Imgproc.rectangle(
                             output,
-                            org.opencv.core.Point(left.toDouble(), top.toDouble()),
-                            org.opencv.core.Point(right.toDouble(), bottom.toDouble()),
-                            Scalar(255.0),
+                            org.opencv.core.Point(
+                                left.toDouble(),
+                                top.toDouble()
+                            ),
+                            org.opencv.core.Point(
+                                right.toDouble(),
+                                bottom.toDouble()
+                            ),
+                            pink,
                             2
                         )
 
+                        // Etykieta z rozpoznaną liczbą
                         Imgproc.putText(
                             output,
-                            block.text,
+                            element.text,
                             org.opencv.core.Point(
                                 left.toDouble(),
                                 (top - 5).coerceAtLeast(15).toDouble()
                             ),
                             Imgproc.FONT_HERSHEY_SIMPLEX,
                             0.5,
-                            Scalar(255.0),
+                            pink,
                             1
                         )
                     }
 
                     onResult(output)
+
                 } catch (e: Exception) {
                     output.release()
                     onResult(null)
+
                 } finally {
                     source.release()
                     bitmap.recycle()
                     recognizer.close()
                 }
             }
-            .addOnFailureListener { e ->
+            .addOnFailureListener {
                 source.release()
                 bitmap.recycle()
                 recognizer.close()

@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import com.lukasz.nonogram.screens.game.model.GameModel
+import com.lukasz.nonogram.screens.game.model.Hints
 
 class GameController() : ViewModel() {
 
@@ -18,15 +20,11 @@ class GameController() : ViewModel() {
 
     private val model = GameModel()
 
-    fun setBoard(
-        rowHeaders: List<List<Int>>,
-        columnHeaders: List<List<Int>>
-    ) {
-        model.rowHeaders = rowHeaders
-        model.columnHeaders = columnHeaders
+    fun setBoard(hints: Hints) {
+        model.hints = hints
 
-        model.rows = rowHeaders.size
-        model.columns = columnHeaders.size
+        model.rows = hints.rows.size
+        model.columns = hints.columns.size
 
         model.board = MutableList(model.rows) {
             MutableList(model.columns) {
@@ -54,11 +52,11 @@ class GameController() : ViewModel() {
     }
 
     fun getRowHeader(row: Int): List<Int> {
-        return model.rowHeaders[row]
+        return model.hints.rows[row]
     }
 
     fun getColumnHeader(column: Int): List<Int> {
-        return model.columnHeaders[column]
+        return model.hints.columns[column]
     }
 
     fun doAction(row: Int, column: Int) {

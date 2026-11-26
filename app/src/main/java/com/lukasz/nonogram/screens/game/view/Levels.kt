@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.lukasz.nonogram.screens.Screen
 import com.lukasz.nonogram.screens.game.GameController
+import com.lukasz.nonogram.screens.game.model.Hints
+import kotlinx.serialization.json.Json
 
 @Composable
 fun Levels(controller: GameController, navController: NavController) {
@@ -46,7 +48,9 @@ fun Levels(controller: GameController, navController: NavController) {
                     listOf(3)
                 )
 
-                controller.setBoard(rowHeaders, columnHeaders)
+                val hints = Hints(rowHeaders, columnHeaders)
+
+                controller.setBoard(hints)
                 navController.navigate(Screen.GameScreen.route)
             },
             Modifier
@@ -83,7 +87,11 @@ fun Levels(controller: GameController, navController: NavController) {
                     listOf(7)
                 )
 
-                controller.setBoard(rowHeaders, columnHeaders)
+                val hints = Hints(rowHeaders, columnHeaders)
+
+                val json = Json.encodeToString(hints)
+
+                controller.setBoard(hints)
                 navController.navigate(Screen.GameScreen.route)
             },
             Modifier

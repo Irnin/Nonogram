@@ -9,6 +9,7 @@ import androidx.camera.core.ImageProxy
 import androidx.lifecycle.ViewModel
 import com.lukasz.nonogram.extensions.getGrayMap
 import com.lukasz.nonogram.screens.camera.model.Image.ImageType
+import com.lukasz.nonogram.screens.camera.tools.BoardProcessor
 import com.lukasz.nonogram.screens.camera.tools.ImageProcessor
 import com.lukasz.nonogram.screens.camera.view.ImageCreator
 import org.opencv.core.Mat
@@ -16,6 +17,7 @@ import org.opencv.core.Mat
 class CameraController : ViewModel() {
     private val model = CameraModel()
     private val imageProcessor = ImageProcessor()
+    private val boardProcessor = BoardProcessor()
     val imageCreator = ImageCreator()
 
     override fun onCleared() {
@@ -36,31 +38,20 @@ class CameraController : ViewModel() {
             val processedBoardImage = imageProcessor.process(boardImage)
 
             val hints = imageProcessor.extractHints(processedBoardImage)
-            val columnImage = hints.getRow(1)
-//            val columnImage = hints.getColumn(7)
+            val columnImage = hints.getRow(0)
 
-//            imageProcessor.extractTextBlocks(columnImage) { textImage ->
-//                if (textImage == null) {
-////                    Log.e("CameraAnalysis", "OCR nie zwrócił obrazu")
-//                    return@extractTextBlocks
-//                }
-//
-//                Handler(Looper.getMainLooper()).post {
-//                    try {
-//                        model.updateImage(ImageType.DRAFT, textImage)
-//                    } catch (e: Exception) {
-//                    }
-//                }
-//            }
-
-//            columnImage.release()
+            boardProcessor.recognize(hints)
 
             Handler(Looper.getMainLooper()).post {
                 try {
                     model.updateImage(ImageType.GLOBAL_LINES, processedGlobalImage.linesImage)
                     model.updateImage(ImageType.GLOBAL_EDGES, processedGlobalImage.edgesImage)
                     model.updateImage(ImageType.BOARD, processedBoardImage.linesImage)
-                    model.updateImage(ImageType.DRAFT, columnImage)
+//                    model.updateImage(ImageType.DRAFT, columnImage)
+
+                    imageProcessor.extractTextBlocks(processedBoardImage.adaptedImage) { ocr ->
+                        model.updateImage(ImageType.DRAFT, ocr)
+                    }
                 } catch (e: Exception) {
                     Log.e("CameraAnalysis", "Cannot update model", e)
                 }

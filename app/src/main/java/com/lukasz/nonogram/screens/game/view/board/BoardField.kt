@@ -1,4 +1,4 @@
-package com.lukasz.nonogram.screens.game.view
+package com.lukasz.nonogram.screens.game.view.board
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

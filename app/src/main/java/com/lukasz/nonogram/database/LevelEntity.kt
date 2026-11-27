@@ -1,4 +1,4 @@
-package com.lukasz.nonogram.screens.game.model
+package com.lukasz.nonogram.database
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -8,9 +8,10 @@ data class LevelEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Int? = null,
     val title: String,
-    val finished: Boolean,
     val hints: String,
     val rows: Int,
     val columns: Int,
-    val board: String
+    val finished: Boolean = false,
+    val legacy: Boolean = true,
+    var board: String = ""
 )

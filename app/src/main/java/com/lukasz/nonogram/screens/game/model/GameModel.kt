@@ -80,6 +80,7 @@ class GameModel {
     }
 
     fun isSolved(): Boolean {
+
         val rowsMatch = (0 until rows).all { row ->
             calculateRowHeader(row) == hints.rows[row]
         }

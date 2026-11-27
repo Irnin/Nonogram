@@ -38,7 +38,6 @@ class CameraController : ViewModel() {
             val processedBoardImage = imageProcessor.process(boardImage)
 
             val hints = imageProcessor.extractHints(processedBoardImage)
-            val columnImage = hints.getRow(0)
 
             boardProcessor.recognize(hints)
 
@@ -47,11 +46,7 @@ class CameraController : ViewModel() {
                     model.updateImage(ImageType.GLOBAL_LINES, processedGlobalImage.linesImage)
                     model.updateImage(ImageType.GLOBAL_EDGES, processedGlobalImage.edgesImage)
                     model.updateImage(ImageType.BOARD, processedBoardImage.linesImage)
-//                    model.updateImage(ImageType.DRAFT, columnImage)
 
-                    imageProcessor.extractTextBlocks(processedBoardImage.adaptedImage) { ocr ->
-                        model.updateImage(ImageType.DRAFT, ocr)
-                    }
                 } catch (e: Exception) {
                     Log.e("CameraAnalysis", "Cannot update model", e)
                 }

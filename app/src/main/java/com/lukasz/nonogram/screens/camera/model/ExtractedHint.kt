@@ -1,9 +1,9 @@
 package com.lukasz.nonogram.screens.camera.model
 
-import org.opencv.core.Mat
+import android.graphics.Bitmap
 
 class ExtractedHint(
-    val image: Mat,
+    val image: Bitmap,
     val number: Int,
     val orientation: Line.Orientation
 ) {

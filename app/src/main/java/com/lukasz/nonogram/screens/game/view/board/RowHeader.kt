@@ -1,8 +1,8 @@
-package com.lukasz.nonogram.screens.game.view
+package com.lukasz.nonogram.screens.game.view.board
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -15,24 +15,24 @@ import androidx.compose.ui.unit.dp
 import com.lukasz.nonogram.screens.game.GameController
 
 @Composable
-fun ColumnHeader(controller: GameController, number: Int) {
+fun RowHeader(controller: GameController, number: Int) {
 
-    val header = controller.getColumnHeader(number)
-    val columnHeaderHeight = controller.columnHeaderHeight
+    val header = controller.getRowHeader(number)
+    val rowHeaderWidth = controller.rowHeaderWidth
     val cellSize = controller.cellSize
 
-    Column(
+    Row(
         modifier = Modifier
-            .width(cellSize)
-            .height(columnHeaderHeight)
+            .width(rowHeaderWidth)
+            .height(cellSize)
             .border(1.dp, Color.Black),
-        verticalArrangement = Arrangement.Bottom,
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.End
     ) {
         header.forEach {
             Text(
                 text = it.toString(),
-                modifier = Modifier.padding(vertical = 1.dp)
+                modifier = Modifier.padding(horizontal = 2.dp)
             )
         }
     }

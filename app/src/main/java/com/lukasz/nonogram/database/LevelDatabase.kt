@@ -1,4 +1,4 @@
-package com.lukasz.nonogram.screens.game.model
+package com.lukasz.nonogram.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase

@@ -5,7 +5,6 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import com.lukasz.nonogram.extensions.getBitmap
 import com.lukasz.nonogram.screens.camera.model.ExtractedHint
 import com.lukasz.nonogram.screens.camera.model.ExtractedHints
 import java.util.concurrent.atomic.AtomicInteger
@@ -80,18 +79,9 @@ class BoardProcessor() {
         hint: ExtractedHint,
         onSuccess: (List<Text.Element>) -> Unit
     ) {
-        val sourceImage = hint.image
+        val image = hint.image
 
-        if (sourceImage.empty()) {
-            Log.w("BoardProcessor", "Empty image for row=${hint.number}")
-            onSuccess(emptyList())
-            return
-        }
-
-        val bitmap = sourceImage.getBitmap()
-        sourceImage.release()
-
-        recognizer.process(InputImage.fromBitmap(bitmap, 0))
+        recognizer.process(InputImage.fromBitmap(image, 0))
             .addOnSuccessListener { result ->
                 val elements = result.textBlocks
                     .flatMap { it.lines }
@@ -115,9 +105,6 @@ class BoardProcessor() {
             .addOnFailureListener { error ->
                 Log.e("BoardProcessor", "FAILURE row=${hint.number}", error)
                 onSuccess(emptyList())
-            }
-            .addOnCompleteListener {
-                bitmap.recycle()
             }
     }
 

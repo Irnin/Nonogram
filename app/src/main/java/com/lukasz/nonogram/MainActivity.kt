@@ -6,16 +6,14 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.room.Room
+import com.lukasz.nonogram.database.LevelDatabase
 import com.lukasz.nonogram.screens.camera.CameraController
 import com.lukasz.nonogram.screens.game.GameController
-import com.lukasz.nonogram.screens.game.model.LevelDatabase
+import com.lukasz.nonogram.screens.game.levels.DatabaseInitializer
 import com.lukasz.nonogram.uiElements.Navigation
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.opencv.android.OpenCVLoader
 
@@ -23,41 +21,52 @@ class MainActivity : ComponentActivity() {
 
     private val gameController by viewModels<GameController>()
     private val cameraController by viewModels<CameraController>()
+    private val loggerTag = "MainActivity"
 
-    private lateinit var levelDatabase: LevelDatabase
+    private lateinit var database: LevelDatabase
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        enableEdgeToEdge()
+        initializeDatabase()
+        initializeOpenCV()
+        initializePermissions()
 
-        levelDatabase = Room.databaseBuilder(
-            applicationContext,
-            LevelDatabase::class.java,
-            "levels.db"
-        ).build()
-
-        lifecycleScope.launch {
-            val levels = levelDatabase.dao.getLevels().first()
-            Log.d("Levels", "Liczba poziomów: ${levels.size}; dane: $levels")
+        setContent {
+            Navigation(gameController, cameraController, database)
         }
+    }
 
+    private fun initializeOpenCV() {
+        Log.d(loggerTag, "Initializing OpenCV")
         val initialized = OpenCVLoader.initLocal()
 
         if (!initialized) {
-            Log.e("OpenCV", "Can not initialize OpenCV")
+            Log.e(loggerTag, "Can not initialize OpenCV")
+        }
+    }
+
+    private fun initializeDatabase() {
+        Log.d(loggerTag, "Initializing Database")
+        val databaseInitializer = DatabaseInitializer(applicationContext)
+
+        database = databaseInitializer.database
+        gameController.database = database
+
+        lifecycleScope.launch {
+            databaseInitializer.insertLevels()
         }
 
+
+    }
+
+    private fun initializePermissions() {
         if (ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.CAMERA
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(arrayOf(Manifest.permission.CAMERA), 100)
-        }
-
-        setContent {
-            Navigation(gameController, cameraController)
         }
     }
 }

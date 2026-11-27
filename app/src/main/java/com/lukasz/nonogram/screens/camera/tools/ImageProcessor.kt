@@ -1,11 +1,9 @@
 package com.lukasz.nonogram.screens.camera.tools
 
 import android.util.Log
-import androidx.core.graphics.createBitmap
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.lukasz.nonogram.extensions.Util.intersection
+import com.lukasz.nonogram.extensions.ensureMinimumSize
+import com.lukasz.nonogram.extensions.getBitmap
 import com.lukasz.nonogram.screens.camera.model.BoardRegion
 import com.lukasz.nonogram.screens.camera.model.ExtractedHint
 import com.lukasz.nonogram.screens.camera.model.ExtractedHints
@@ -14,11 +12,12 @@ import com.lukasz.nonogram.screens.camera.model.Line.Orientation
 import com.lukasz.nonogram.screens.camera.model.Lines
 import com.lukasz.nonogram.screens.camera.model.ProcessedImage
 import com.lukasz.nonogram.screens.camera.view.ImageCreator
-import org.opencv.android.Utils
+import org.opencv.core.Core
+import org.opencv.core.CvType
 import org.opencv.core.Mat
 import org.opencv.core.MatOfPoint2f
 import org.opencv.core.Point
-import org.opencv.core.Scalar
+import org.opencv.core.Rect
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import kotlin.math.abs
@@ -28,11 +27,6 @@ import kotlin.math.max
 
 class ImageProcessor() {
     val imageCreator = ImageCreator()
-    val textRecognizer = TextRecognizer()
-
-    val recognizer = TextRecognition.getClient(
-        TextRecognizerOptions.DEFAULT_OPTIONS
-    )
 
     fun process(image: Mat): ProcessedImage {
         if (image.empty()) return ProcessedImage(
@@ -48,123 +42,14 @@ class ImageProcessor() {
         val edgesImage = imageCreator.createEdgesImage(adaptedImage)
 
         val globalLines = detectLineSegments(edgesImage)
-        val lines = processLines(globalLines)
+        val lines = processLines(
+            globalLines,
+            Size(sourceImage.cols().toDouble(), sourceImage.rows().toDouble())
+        )
+        globalLines.release()
         val linesImage = imageCreator.createLinesImage(sourceImage, lines)
 
         return ProcessedImage(lines, image, adaptedImage, edgesImage, linesImage)
-    }
-
-
-    fun extractTextBlocks(gray: Mat, onResult: (Mat?) -> Unit) {
-
-        if (gray.empty() || gray.channels() != 1) {
-            onResult(null)
-            return
-        }
-
-        val source = gray.clone()
-        val bitmap = createBitmap(source.cols(), source.rows())
-        val rgba = Mat()
-
-        try {
-            Imgproc.cvtColor(source, rgba, Imgproc.COLOR_GRAY2RGBA)
-            Utils.matToBitmap(rgba, bitmap)
-        } catch (e: Exception) {
-            rgba.release()
-            source.release()
-            bitmap.recycle()
-            onResult(null)
-            return
-        }
-
-        rgba.release()
-
-        val recognizer = TextRecognition.getClient(
-            TextRecognizerOptions.DEFAULT_OPTIONS
-        )
-
-        recognizer.process(InputImage.fromBitmap(bitmap, 0))
-            .addOnSuccessListener { visionText ->
-
-                val output = Mat()
-                Imgproc.cvtColor(source, output, Imgproc.COLOR_GRAY2BGR)
-
-                val pink = Scalar(180.0, 105.0, 255.0)
-
-                try {
-                    val numberRegex = Regex("[0-9]+")
-
-                    val numbers = visionText.textBlocks
-                        .flatMap { it.lines }
-                        .flatMap { it.elements }
-                        .filter { element ->
-                            numberRegex.matches(element.text)
-                        }
-
-                    for (element in numbers) {
-
-                        val bounds = element.boundingBox ?: continue
-
-                        val left = bounds.left.coerceIn(0, output.cols() - 1)
-                        val top = bounds.top.coerceIn(0, output.rows() - 1)
-                        val right = bounds.right.coerceIn(0, output.cols() - 1)
-                        val bottom = bounds.bottom.coerceIn(0, output.rows() - 1)
-
-                        if (right <= left || bottom <= top) continue
-
-                        Log.d(
-                            "OCR",
-                            "Liczba: ${element.text}, bounds: $bounds"
-                        )
-
-                        // Prostokąt wokół elementu zawierającego cyfry
-                        Imgproc.rectangle(
-                            output,
-                            org.opencv.core.Point(
-                                left.toDouble(),
-                                top.toDouble()
-                            ),
-                            org.opencv.core.Point(
-                                right.toDouble(),
-                                bottom.toDouble()
-                            ),
-                            pink,
-                            2
-                        )
-
-                        // Etykieta z rozpoznaną liczbą
-                        Imgproc.putText(
-                            output,
-                            element.text,
-                            org.opencv.core.Point(
-                                left.toDouble(),
-                                (top - 5).coerceAtLeast(15).toDouble()
-                            ),
-                            Imgproc.FONT_HERSHEY_SIMPLEX,
-                            0.5,
-                            pink,
-                            1
-                        )
-                    }
-
-                    onResult(output)
-
-                } catch (e: Exception) {
-                    output.release()
-                    onResult(null)
-
-                } finally {
-                    source.release()
-                    bitmap.recycle()
-                    recognizer.close()
-                }
-            }
-            .addOnFailureListener {
-                source.release()
-                bitmap.recycle()
-                recognizer.close()
-                onResult(null)
-            }
     }
 
     fun extractGameBoard(sourceImage: Mat, lines: Lines): Mat {
@@ -244,6 +129,8 @@ class ImageProcessor() {
         val columns = extractHint(data, Orientation.VERTICAL)
         val rows = extractHint(data, Orientation.HORIZONTAL)
 
+        Log.i("ImageProcessor", "Extracted hints rows: ${rows.size} columns: ${columns.size}")
+
         return ExtractedHints(columns, rows)
     }
 
@@ -251,76 +138,145 @@ class ImageProcessor() {
         data: ProcessedImage,
         orientation: Orientation
     ): List<ExtractedHint> {
+        // Use full-length ink projections on the rectified board. Hough segments
+        // often fragment or disappear between camera frames, while grid rules
+        // still contribute a strong peak across most of the perpendicular axis.
+        val positions = detectGridPositions(data.adaptedImage, orientation)
+        if (positions.size < 2) return emptyList()
 
-        val lines = when (orientation) {
-            Orientation.VERTICAL -> data.lines.verticalLines
-            Orientation.HORIZONTAL -> data.lines.horizontalLines
+        val selectedLines = positions.map { position ->
+            when (orientation) {
+                Orientation.HORIZONTAL -> Line(
+                    Point(0.0, position),
+                    Point(data.adaptedImage.cols().toDouble(), position),
+                    orientation
+                )
+
+                Orientation.VERTICAL -> Line(
+                    Point(position, 0.0),
+                    Point(position, data.adaptedImage.rows().toDouble()),
+                    orientation
+                )
+            }
         }
-
-        if (lines.size < 2) {
-            return emptyList()
-        }
-
         val extractedHints = mutableListOf<ExtractedHint>()
 
-        for (index in 0 until lines.lastIndex) {
-            val firstLine = lines[index]
-            val secondLine = lines[index + 1]
-
+        for (index in 0 until selectedLines.lastIndex) {
             val image = extractRegion(
                 data = data,
-                firstLine = firstLine,
-                secondLine = secondLine,
-                orientation = orientation
+                firstLine = selectedLines[index],
+                secondLine = selectedLines[index + 1],
+                orientation = orientation,
+                bounds = hintBounds(data, orientation)
             )
 
             if (image.empty()) {
-                Log.w(
-                    "OCR",
-                    "Skipped empty region: orientation=$orientation, index=$index"
-                )
                 image.release()
                 continue
             }
 
-            // Make sure the image meets the ML criteria
-            val minSize = 64.0
-            val scale = maxOf(
-                1.0,
-                minSize / image.cols(),
-                minSize / image.rows()
-            )
+            val trimmed = trimBlankBorder(image)
+            image.release()
+            if (trimmed.empty()) continue
 
-            val resized = Mat()
-            Imgproc.resize(
-                image,
-                resized,
-                Size(
-                    image.cols() * scale,
-                    image.rows() * scale
-                ),
-                0.0,
-                0.0,
-                Imgproc.INTER_CUBIC
-            )
-
+            val resized = trimmed.ensureMinimumSize(64.0)
             extractedHints.add(
                 ExtractedHint(
-                    image = resized,
+                    image = resized.getBitmap(),
                     number = index,
                     orientation = orientation
                 )
             )
+
+            resized.release()
+            trimmed.release()
         }
 
         return extractedHints
+    }
+
+    /** Detect strong grid rules by summing dark pixels across each image row or column. */
+    private fun detectGridPositions(image: Mat, orientation: Orientation): List<Double> {
+        if (image.empty() || image.channels() != 1) return emptyList()
+
+        val ink = Mat()
+        Core.bitwise_not(image, ink)
+        val projection = Mat()
+        val reduceDimension = if (orientation == Orientation.HORIZONTAL) 1 else 0
+        Core.reduce(ink, projection, reduceDimension, Core.REDUCE_SUM, CvType.CV_32F)
+
+        val span = if (orientation == Orientation.HORIZONTAL) image.cols() else image.rows()
+        val count = if (orientation == Orientation.HORIZONTAL) image.rows() else image.cols()
+        val threshold = span * 255.0 * 0.32
+        val rawPeaks = (0 until count).mapNotNull { coordinate ->
+            val value = if (orientation == Orientation.HORIZONTAL) {
+                projection.get(coordinate, 0)?.firstOrNull()
+            } else {
+                projection.get(0, coordinate)?.firstOrNull()
+            }
+            if (value != null && value >= threshold) coordinate else null
+        }
+        ink.release()
+        projection.release()
+        if (rawPeaks.isEmpty()) return emptyList()
+
+        // Collapse the several-pixel thickness of each printed rule into one center.
+        val peaks = mutableListOf<Double>()
+        var runStart = rawPeaks.first()
+        var previous = runStart
+        for (coordinate in rawPeaks.drop(1)) {
+            if (coordinate > previous + 2) {
+                peaks += (runStart + previous) / 2.0
+                runStart = coordinate
+            }
+            previous = coordinate
+        }
+        peaks += (runStart + previous) / 2.0
+
+        return selectRegularGrid(peaks)
+    }
+
+    /** Pick the densest regular sequence, allowing up to two missed rules. */
+    private fun selectRegularGrid(positions: List<Double>): List<Double> {
+        if (positions.size < 3) return emptyList()
+        val sorted = positions.distinct().sorted()
+        val candidatePitches = sorted.zipWithNext { a, b -> b - a }
+            .filter { it > 0.0 }
+        if (candidatePitches.isEmpty()) return emptyList()
+
+        var best = emptyList<Double>()
+        var bestScore = Double.NEGATIVE_INFINITY
+        for (pitch in candidatePitches) {
+            val sequence = mutableListOf<Double>()
+            var last = sorted.first()
+            sequence += last
+            for (position in sorted.drop(1)) {
+                val intervals = ((position - last) / pitch).toInt()
+                if (intervals !in 1..3) continue
+                val expected = last + intervals * pitch
+                if (kotlin.math.abs(position - expected) <= pitch * 0.22) {
+                    sequence += position
+                    last = position
+                }
+            }
+            if (sequence.size < 3) continue
+            val gaps = sequence.zipWithNext { a, b -> b - a }
+            val skippedPenalty = gaps.sumOf { (it / pitch).toInt() - 1 }
+            val score = sequence.size * 10.0 - skippedPenalty * 2.0 - pitch * 0.0001
+            if (score > bestScore) {
+                bestScore = score
+                best = sequence
+            }
+        }
+        return best
     }
 
     fun extractRegion(
         data: ProcessedImage,
         firstLine: Line,
         secondLine: Line,
-        orientation: Orientation
+        orientation: Orientation,
+        bounds: Rect? = null
     ): Mat {
 
         val image = data.adaptedImage
@@ -348,22 +304,87 @@ class ImageProcessor() {
             return Mat()
         }
 
-        val roi = when (orientation) {
-            Orientation.VERTICAL -> image.submat(
-                0,
-                image.rows(),
-                start,
-                end
-            )
-
-            Orientation.HORIZONTAL -> image.submat(
-                start,
-                end,
-                0,
-                image.cols()
-            )
+        val left = when (orientation) {
+            Orientation.VERTICAL -> start
+            Orientation.HORIZONTAL -> 0
+        }
+        val right = when (orientation) {
+            Orientation.VERTICAL -> end
+            Orientation.HORIZONTAL -> image.cols()
+        }
+        val top = when (orientation) {
+            Orientation.VERTICAL -> 0
+            Orientation.HORIZONTAL -> start
+        }
+        val bottom = when (orientation) {
+            Orientation.VERTICAL -> image.rows()
+            Orientation.HORIZONTAL -> end
         }
 
+        val boundedLeft = maxOf(left, bounds?.x ?: left).coerceIn(0, image.cols() - 1)
+        val boundedTop = maxOf(top, bounds?.y ?: top).coerceIn(0, image.rows() - 1)
+        val boundedRight = minOf(right, bounds?.let { it.x + it.width } ?: right).coerceIn(
+            boundedLeft + 1,
+            image.cols()
+        )
+        val boundedBottom = minOf(bottom, bounds?.let { it.y + it.height } ?: bottom).coerceIn(
+            boundedTop + 1,
+            image.rows()
+        )
+        if (boundedRight <= boundedLeft || boundedBottom <= boundedTop) return Mat()
+
+        val roi = image.submat(boundedTop, boundedBottom, boundedLeft, boundedRight)
+
+        return try {
+            roi.clone()
+        } finally {
+            roi.release()
+        }
+    }
+
+    /** Restrict row clues to the left of the long vertical grid lines and column clues above the grid. */
+    private fun hintBounds(data: ProcessedImage, orientation: Orientation): Rect? {
+        val image = data.adaptedImage
+        if (image.empty()) return null
+
+        return when (orientation) {
+            Orientation.HORIZONTAL -> {
+                val gridLeft = detectGridPositions(image, Orientation.VERTICAL)
+                    .minOrNull()?.toInt() ?: return null
+                if (gridLeft <= 0) return null
+                Rect(0, 0, gridLeft.coerceAtMost(image.cols()), image.rows())
+            }
+
+            Orientation.VERTICAL -> {
+                val gridTop = detectGridPositions(image, Orientation.HORIZONTAL)
+                    .minOrNull()?.toInt() ?: return null
+                if (gridTop <= 0) return null
+                Rect(0, 0, image.cols(), gridTop.coerceAtMost(image.rows()))
+            }
+        }
+    }
+
+    /** Crop white padding and isolated threshold noise around a clue. */
+    private fun trimBlankBorder(source: Mat): Mat {
+        if (source.empty()) return Mat()
+        val ink = Mat()
+        Core.bitwise_not(source, ink)
+        val points = Mat()
+        Core.findNonZero(ink, points)
+        ink.release()
+        if (points.empty()) {
+            points.release()
+            return Mat()
+        }
+        val bounds = Imgproc.boundingRect(points)
+        points.release()
+        // Keep a small safety margin so anti-aliased digit strokes are not clipped.
+        val pad = (minOf(bounds.width, bounds.height) * 0.12).toInt().coerceAtLeast(2)
+        val x1 = (bounds.x - pad).coerceAtLeast(0)
+        val y1 = (bounds.y - pad).coerceAtLeast(0)
+        val x2 = (bounds.x + bounds.width + pad).coerceAtMost(source.cols())
+        val y2 = (bounds.y + bounds.height + pad).coerceAtMost(source.rows())
+        val roi = source.submat(y1, y2, x1, x2)
         return try {
             roi.clone()
         } finally {
@@ -386,24 +407,36 @@ class ImageProcessor() {
 
         val lines = Mat()
 
+        val shortSide = minOf(edgesImage.cols(), edgesImage.rows()).toDouble()
         Imgproc.HoughLinesP(
-            edgesImage,
+            grayEdges,
             lines,
             1.0,
             Math.PI / 180.0,
-            80,
-            50.0,
-            10.0
+            (shortSide * 0.16).toInt().coerceAtLeast(25),
+            (shortSide * 0.10).coerceAtLeast(20.0),
+            (shortSide * 0.02).coerceAtLeast(5.0)
         )
 
+        grayEdges.release()
         return lines
     }
 
-    private fun processLines(lines: Mat): Lines {
+    private fun processLines(lines: Mat, imageSize: Size): Lines {
         val categorizedLines = categorizeLinesByOrientation(lines)
+        val mergeThreshold = (minOf(imageSize.width, imageSize.height) * 0.015)
+            .toInt().coerceAtLeast(6)
 
-        val horizontalLines = processLines(Orientation.HORIZONTAL, categorizedLines.horizontalLines)
-        val verticalLines = processLines(Orientation.VERTICAL, categorizedLines.verticalLines)
+        val horizontalLines = processLines(
+            Orientation.HORIZONTAL,
+            categorizedLines.horizontalLines,
+            mergeThreshold
+        )
+        val verticalLines = processLines(
+            Orientation.VERTICAL,
+            categorizedLines.verticalLines,
+            mergeThreshold
+        )
 
         return Lines(horizontalLines, verticalLines)
     }

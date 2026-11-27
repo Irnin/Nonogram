@@ -1,21 +1,42 @@
 package com.lukasz.nonogram.extensions
 
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import org.opencv.android.Utils
 import org.opencv.core.Core
 import org.opencv.core.Mat
+import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
+
+fun Mat.ensureMinimumSize(minSize: Double): Mat {
+    val scale = maxOf(
+        1.0,
+        minSize / this.cols(),
+        minSize / this.rows()
+    )
+
+    val resized = Mat()
+    Imgproc.resize(
+        this,
+        resized,
+        Size(
+            this.cols() * scale,
+            this.rows() * scale
+        ),
+        0.0,
+        0.0,
+        Imgproc.INTER_CUBIC
+    )
+
+    return resized
+}
 
 fun Mat.getBitmap(): Bitmap {
     require(!empty()) {
         "Cannot convert an empty Mat to Bitmap"
     }
 
-    val bitmap = Bitmap.createBitmap(
-        cols(),
-        rows(),
-        Bitmap.Config.ARGB_8888
-    )
+    val bitmap = createBitmap(cols(), rows())
 
     val rgba = Mat()
 

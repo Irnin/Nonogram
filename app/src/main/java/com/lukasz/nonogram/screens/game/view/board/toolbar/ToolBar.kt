@@ -18,7 +18,7 @@ import com.lukasz.nonogram.screens.game.view.board.fields.EmptyField
 import com.lukasz.nonogram.screens.game.view.board.fields.FullField
 
 @Composable
-fun Toolbar(controller: GameController) {
+fun ToolBar(controller: GameController) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -27,28 +27,39 @@ fun Toolbar(controller: GameController) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        ToolOption(controller.currentTool == Fields.EMPTY) {
-            EmptyField() {
-                controller.currentTool = Fields.EMPTY
+
+        if (controller.isSolved) {
+            ToolOption(selected = true) {
+                RestartTool() {
+                    controller.restartLevel()
+                }
+            }
+
+        } else {
+            ToolOption(controller.currentTool == Fields.EMPTY) {
+                EmptyField() {
+                    controller.currentTool = Fields.EMPTY
+                }
+            }
+
+            ToolOption(controller.currentTool == Fields.FULL) {
+                FullField() {
+                    controller.currentTool = Fields.FULL
+                }
+            }
+
+            ToolOption(controller.currentTool == Fields.CROSSED) {
+                CrossedField() {
+                    controller.currentTool = Fields.CROSSED
+                }
+            }
+
+            ToolOption(controller.currentTool == Fields.DOTTED) {
+                DottedField() {
+                    controller.currentTool = Fields.DOTTED
+                }
             }
         }
 
-        ToolOption(controller.currentTool == Fields.FULL) {
-            FullField() {
-                controller.currentTool = Fields.FULL
-            }
-        }
-
-        ToolOption(controller.currentTool == Fields.CROSSED) {
-            CrossedField() {
-                controller.currentTool = Fields.CROSSED
-            }
-        }
-
-        ToolOption(controller.currentTool == Fields.DOTTED) {
-            DottedField() {
-                controller.currentTool = Fields.DOTTED
-            }
-        }
     }
 }

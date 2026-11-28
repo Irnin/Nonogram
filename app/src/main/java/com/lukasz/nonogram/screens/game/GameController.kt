@@ -50,6 +50,19 @@ class GameController() : ViewModel() {
         rowHeaderWidth = NonogramStyle.cellSize.times(maxRowHints)
     }
 
+    fun restartLevel() {
+        model.board.forEach { row ->
+            row.forEach { fieldState ->
+                fieldState.value = Fields.EMPTY
+            }
+        }
+        
+        currentTool = Fields.FULL
+
+        isSolved = false
+        saveChanges()
+    }
+
     fun getBoard(): List<List<Fields>> {
         return model.board.map { row ->
             row.map { fieldState ->

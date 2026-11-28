@@ -19,7 +19,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
 import com.lukasz.nonogram.screens.game.GameController
 import com.lukasz.nonogram.screens.game.view.board.fields.Field
-import com.lukasz.nonogram.screens.game.view.board.toolbar.Toolbar
+import com.lukasz.nonogram.screens.game.view.board.toolbar.ToolBar
 
 @Composable
 fun Board(controller: GameController, onBack: () -> Unit = {}) {
@@ -72,7 +72,7 @@ fun Board(controller: GameController, onBack: () -> Unit = {}) {
             }
         }
 
-        Toolbar(controller)
+        ToolBar(controller)
     }
 }
 

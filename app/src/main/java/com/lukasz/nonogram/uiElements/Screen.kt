@@ -41,7 +41,7 @@ fun Screen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Wróć",
+                    contentDescription = "Back",
                     tint = Color.White
                 )
             }

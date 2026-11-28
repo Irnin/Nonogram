@@ -1,12 +1,15 @@
 package com.lukasz.nonogram.screens.game.view.board
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -17,12 +20,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.lukasz.nonogram.NonogramStyle
+import com.lukasz.nonogram.screens.game.Fields
 import com.lukasz.nonogram.screens.game.GameController
+import com.lukasz.nonogram.screens.game.view.board.fields.CrossedField
+import com.lukasz.nonogram.screens.game.view.board.fields.DottedField
+import com.lukasz.nonogram.screens.game.view.board.fields.EmptyField
+import com.lukasz.nonogram.screens.game.view.board.fields.Field
+import com.lukasz.nonogram.screens.game.view.board.fields.FullField
+import com.lukasz.nonogram.screens.game.view.board.toolbar.Toolbar
 
 @Composable
 fun Board(controller: GameController, onBack: () -> Unit = {}) {
     val board = controller.getBoard()
-    val finished = controller.isSolved
 
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
@@ -55,7 +66,7 @@ fun Board(controller: GameController, onBack: () -> Unit = {}) {
 
                 if (board.isNotEmpty()) {
                     Row {
-                        EmptyBlock(controller)
+                        CornerBlock(controller)
                         board[0].indices.forEach { column -> ColumnHeader(controller, column) }
                     }
 
@@ -63,13 +74,15 @@ fun Board(controller: GameController, onBack: () -> Unit = {}) {
                         Row {
                             RowHeader(controller, rowIndex)
                             row.forEachIndexed { columnIndex, field ->
-                                BoardField(controller, rowIndex, columnIndex, field)
+                                Field(controller, rowIndex, columnIndex, field)
                             }
                         }
                     }
                 }
             }
         }
+
+        Toolbar(controller)
     }
 }
 

@@ -20,6 +20,8 @@ class GameController() : ViewModel() {
     val rowHeaderWidth = 80.dp
     val columnHeaderHeight = 80.dp
 
+    var currentTool by mutableStateOf(Fields.DOTTED)
+
     lateinit var database: LevelDatabase
 
     lateinit var level: LevelEntity
@@ -65,8 +67,13 @@ class GameController() : ViewModel() {
     }
 
     fun doAction(row: Int, column: Int) {
-        val field = getField(row, column)
-        val newField = if (field == Fields.EMPTY) Fields.FULL else Fields.EMPTY
+        val currentField = getField(row, column)
+
+        var newField = currentTool
+
+        if (currentField == currentTool) {
+            newField = Fields.EMPTY
+        }
 
         setField(row, column, newField)
         isSolved = model.isSolved()

@@ -5,5 +5,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class Fields {
     EMPTY,
-    FULL
+    FULL,
+    CROSSED,
+    DOTTED
+
+
 }

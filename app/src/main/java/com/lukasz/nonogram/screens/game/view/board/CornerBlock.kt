@@ -11,10 +11,12 @@ import androidx.compose.ui.unit.dp
 import com.lukasz.nonogram.screens.game.GameController
 
 @Composable
-fun EmptyBlock(controller: GameController) {
+fun CornerBlock(controller: GameController) {
 
     val rowHeaderWidth = controller.rowHeaderWidth
     val columnHeaderHeight = controller.columnHeaderHeight
+
+
 
     Box(
         modifier = Modifier

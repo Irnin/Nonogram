@@ -13,14 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lukasz.nonogram.NonogramStyle
 
 @Composable
-fun CrossedField(fieldSize: Dp, action: () -> Unit) {
+fun CrossedField(action: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(fieldSize)
+            .size(NonogramStyle.cellSize)
             .background(Color.White)
             .border(1.dp, Color.Black)
             .clickable { action() },

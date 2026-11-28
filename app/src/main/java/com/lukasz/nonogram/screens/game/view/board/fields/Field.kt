@@ -9,25 +9,25 @@ fun Field(controller: GameController, row: Int, column: Int, field: Fields) {
 
     when (field) {
         Fields.FULL -> {
-            FullField(controller.cellSize) {
+            FullField() {
                 controller.doAction(row, column)
             }
         }
 
         Fields.EMPTY -> {
-            EmptyField(controller.cellSize) {
+            EmptyField() {
                 controller.doAction(row, column)
             }
         }
 
         Fields.DOTTED -> {
-            DottedField(controller.cellSize) {
+            DottedField() {
                 controller.doAction(row, column)
             }
         }
 
         Fields.CROSSED -> {
-            CrossedField(controller.cellSize) {
+            CrossedField() {
                 controller.doAction(row, column)
             }
         }

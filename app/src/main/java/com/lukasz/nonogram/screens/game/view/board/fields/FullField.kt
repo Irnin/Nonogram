@@ -8,14 +8,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lukasz.nonogram.NonogramStyle
 
 @Composable
-fun FullField(fieldSize: Dp, action: () -> Unit) {
+fun FullField(action: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(fieldSize)
+            .size(NonogramStyle.cellSize)
             .background(Color.Black)
             .border(1.dp, Color.Black)
             .clickable {

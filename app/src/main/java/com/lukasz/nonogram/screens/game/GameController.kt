@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lukasz.nonogram.NonogramStyle
 import com.lukasz.nonogram.database.LevelDatabase
 import com.lukasz.nonogram.database.LevelEntity
 import com.lukasz.nonogram.screens.game.model.GameModel
@@ -15,12 +16,10 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
 class GameController() : ViewModel() {
+    var rowHeaderWidth = 80.dp
+    var columnHeaderHeight = 80.dp
 
-    val cellSize = 40.dp
-    val rowHeaderWidth = 80.dp
-    val columnHeaderHeight = 80.dp
-
-    var currentTool by mutableStateOf(Fields.DOTTED)
+    var currentTool by mutableStateOf(Fields.FULL)
 
     lateinit var database: LevelDatabase
 
@@ -43,6 +42,12 @@ class GameController() : ViewModel() {
         model.board = loadBoard(level)
 
         isSolved = level.finished
+
+        val maxColumnHints = hints.columns.maxOfOrNull { it.size } ?: 1
+        columnHeaderHeight = NonogramStyle.cellSize.times(maxColumnHints)
+
+        val maxRowHints = hints.rows.maxOfOrNull { it.size } ?: 1
+        rowHeaderWidth = NonogramStyle.cellSize.times(maxRowHints)
     }
 
     fun getBoard(): List<List<Fields>> {
@@ -55,14 +60,33 @@ class GameController() : ViewModel() {
 
     fun getTitle(): String {
         return if (isSolved) level.title else ""
-
     }
 
-    fun getRowHeader(row: Int): List<Int> {
+    /**
+     * calculate a hints for a provided row id
+     */
+    fun getRowAnswers(row: Int): List<Int> {
+        return model.calculateRowHeader(row)
+    }
+
+    /**
+     * calculate a hints for a provided column id
+     */
+    fun getColumnAnswers(column: Int): List<Int> {
+        return model.calculateColumnHeader(column)
+    }
+
+    /**
+     * returns a true hints for a provided row id
+     */
+    fun getRowHints(row: Int): List<Int> {
         return model.hints.rows[row]
     }
 
-    fun getColumnHeader(column: Int): List<Int> {
+    /**
+     * returns a true hints for a provided column id
+     */
+    fun getColumnHints(column: Int): List<Int> {
         return model.hints.columns[column]
     }
 
@@ -78,9 +102,23 @@ class GameController() : ViewModel() {
         setField(row, column, newField)
         isSolved = model.isSolved()
 
-        level = level.copy(board = serializeBoard(), finished = isSolved)
+        if (isSolved) cleanupBoard()
 
+        saveChanges()
+    }
+
+    private fun cleanupBoard() {
+        model.board.forEach { row ->
+            row.forEach { fieldState ->
+                if (fieldState.value == Fields.DOTTED) fieldState.value = Fields.EMPTY
+                if (fieldState.value == Fields.CROSSED) fieldState.value = Fields.EMPTY
+            }
+        }
+    }
+
+    private fun saveChanges() {
         viewModelScope.launch {
+            level = level.copy(board = serializeBoard(), finished = isSolved)
             database.dao.insertLevel(level)
         }
     }

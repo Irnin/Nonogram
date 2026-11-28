@@ -28,25 +28,25 @@ fun Toolbar(controller: GameController) {
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         ToolOption(controller.currentTool == Fields.EMPTY) {
-            EmptyField(40.dp) {
+            EmptyField() {
                 controller.currentTool = Fields.EMPTY
             }
         }
 
         ToolOption(controller.currentTool == Fields.FULL) {
-            FullField(40.dp) {
+            FullField() {
                 controller.currentTool = Fields.FULL
             }
         }
 
         ToolOption(controller.currentTool == Fields.CROSSED) {
-            CrossedField(40.dp) {
+            CrossedField() {
                 controller.currentTool = Fields.CROSSED
             }
         }
 
         ToolOption(controller.currentTool == Fields.DOTTED) {
-            DottedField(40.dp) {
+            DottedField() {
                 controller.currentTool = Fields.DOTTED
             }
         }

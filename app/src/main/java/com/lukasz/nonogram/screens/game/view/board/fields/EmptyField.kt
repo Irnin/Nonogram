@@ -23,7 +23,7 @@ fun EmptyField(controller: GameController, isBoard: Boolean = true, action: () -
             .background(Color.White)
             .border(1.dp, Color.Black)
             .then(
-                if (isMoveMode && isBoard) {
+                if (isBoard) {
                     Modifier
                 } else {
                     Modifier.clickable { action() }

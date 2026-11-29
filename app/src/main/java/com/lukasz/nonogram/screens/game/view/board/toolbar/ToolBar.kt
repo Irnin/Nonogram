@@ -41,7 +41,6 @@ fun ToolBar(controller: GameController) {
                 }
             }
 
-
         } else {
             ToolOption(fieldType == Fields.EMPTY) {
                 EmptyField(controller, false) {

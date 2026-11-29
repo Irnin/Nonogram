@@ -23,7 +23,7 @@ fun FullField(controller: GameController, isBoard: Boolean = true, action: () ->
             .background(Color.Black)
             .border(1.dp, Color.Black)
             .then(
-                if (isMoveMode && isBoard) {
+                if (isBoard) {
                     Modifier
                 } else {
                     Modifier.clickable { action() }

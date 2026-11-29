@@ -68,9 +68,9 @@ class GameController() : ViewModel() {
             }
         }
 
-        restartSelectedFieldType()
-
         isSolved = false
+        restartSelectedFieldType()
+        interactionMode = InteractionMode.DRAW
         saveChanges()
     }
 
@@ -119,17 +119,37 @@ class GameController() : ViewModel() {
     }
 
     fun doAction(row: Int, column: Int) {
+        applyAction(row, column, toggleSameField = true)
+    }
+
+    fun isSelectedForAction(row: Int, column: Int): Boolean {
+        return selectedFieldType != Fields.NOT_SELECTED && getField(row, column) == selectedFieldType
+    }
+
+    fun doDragAction(row: Int, column: Int, erase: Boolean) {
+        if (selectedFieldType == Fields.NOT_SELECTED) return
+
+        val newField = if (erase) Fields.EMPTY else selectedFieldType
+        setField(row, column, newField)
+        updateAfterAction()
+    }
+
+    private fun applyAction(row: Int, column: Int, toggleSameField: Boolean) {
         if (selectedFieldType == Fields.NOT_SELECTED) return
 
         val currentField = getField(row, column)
 
-        var newField = selectedFieldType
-
-        if (currentField == selectedFieldType) {
-            newField = Fields.EMPTY
+        val newField = if (toggleSameField && currentField == selectedFieldType) {
+            Fields.EMPTY
+        } else {
+            selectedFieldType
         }
 
         setField(row, column, newField)
+        updateAfterAction()
+    }
+
+    private fun updateAfterAction() {
         isSolved = model.isSolved()
 
         if (isSolved) {

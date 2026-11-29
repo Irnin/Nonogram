@@ -7,7 +7,8 @@ enum class Fields {
     EMPTY,
     FULL,
     CROSSED,
-    DOTTED
+    DOTTED,
+    NOT_SELECTED
 
 
 }

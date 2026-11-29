@@ -10,7 +10,7 @@ fun Hints(hints: List<Int>, answers: List<Int>) {
         val isCorrect = answer == hint
         val isMistake = answers.size > hints.size || (answer != null && answer > hint)
 
-        HeaderField(
+        HintField(
             number = hint,
             isCorrect = isCorrect,
             isMistake = isMistake

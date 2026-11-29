@@ -12,10 +12,14 @@ import androidx.compose.ui.unit.dp
 import com.lukasz.nonogram.NonogramStyle
 import com.lukasz.nonogram.screens.game.Fields
 import com.lukasz.nonogram.screens.game.GameController
+import com.lukasz.nonogram.screens.game.InteractionMode
 import com.lukasz.nonogram.screens.game.view.board.fields.CrossedField
 import com.lukasz.nonogram.screens.game.view.board.fields.DottedField
 import com.lukasz.nonogram.screens.game.view.board.fields.EmptyField
 import com.lukasz.nonogram.screens.game.view.board.fields.FullField
+import com.lukasz.nonogram.screens.game.view.board.toolbar.tools.DrawTool
+import com.lukasz.nonogram.screens.game.view.board.toolbar.tools.MoveTool
+import com.lukasz.nonogram.screens.game.view.board.toolbar.tools.SolveTool
 
 @Composable
 fun ToolBar(controller: GameController) {
@@ -27,6 +31,8 @@ fun ToolBar(controller: GameController) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
+        val interactionMode = controller.interactionMode
+        val fieldType = controller.selectedFieldType
 
         if (controller.isSolved) {
             ToolOption(selected = true) {
@@ -35,28 +41,47 @@ fun ToolBar(controller: GameController) {
                 }
             }
 
+
         } else {
-            ToolOption(controller.currentTool == Fields.EMPTY) {
-                EmptyField() {
-                    controller.currentTool = Fields.EMPTY
+            ToolOption(fieldType == Fields.EMPTY) {
+                EmptyField(controller, false) {
+                    controller.selectedFieldType = Fields.EMPTY
                 }
             }
 
-            ToolOption(controller.currentTool == Fields.FULL) {
-                FullField() {
-                    controller.currentTool = Fields.FULL
+            ToolOption(fieldType == Fields.FULL) {
+                FullField(controller, false) {
+                    controller.selectedFieldType = Fields.FULL
                 }
             }
 
-            ToolOption(controller.currentTool == Fields.CROSSED) {
-                CrossedField() {
-                    controller.currentTool = Fields.CROSSED
+            ToolOption(fieldType == Fields.CROSSED) {
+                CrossedField(controller, false) {
+                    controller.selectedFieldType = Fields.CROSSED
                 }
             }
 
-            ToolOption(controller.currentTool == Fields.DOTTED) {
-                DottedField() {
-                    controller.currentTool = Fields.DOTTED
+            ToolOption(fieldType == Fields.DOTTED) {
+                DottedField(controller, false) {
+                    controller.selectedFieldType = Fields.DOTTED
+                }
+            }
+
+            VDivider()
+
+            ToolOption(interactionMode == InteractionMode.DRAW) {
+                DrawTool { controller.interactionMode = InteractionMode.DRAW }
+            }
+
+            ToolOption(interactionMode == InteractionMode.MOVE) {
+                MoveTool { controller.interactionMode = InteractionMode.MOVE }
+            }
+
+            VDivider()
+
+            ToolOption(false) {
+                SolveTool() {
+
                 }
             }
         }

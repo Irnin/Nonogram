@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
 import com.lukasz.nonogram.screens.game.GameController
+import com.lukasz.nonogram.screens.game.InteractionMode
 import com.lukasz.nonogram.screens.game.view.board.fields.Field
 import com.lukasz.nonogram.screens.game.view.board.toolbar.ToolBar
 
@@ -35,12 +36,16 @@ fun Board(controller: GameController, onBack: () -> Unit = {}) {
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .pointerInput(Unit) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        scale = (scale * zoom).coerceIn(0.5f, 4f)
-                        offsetX += pan.x
-                        offsetY += pan.y
+                .pointerInput(controller.interactionMode) {
+
+                    if(controller.interactionMode == InteractionMode.MOVE) {
+                        detectTransformGestures { centroid, pan, zoom, rotation ->
+                            scale = (scale * zoom).coerceIn(0.5f, 4f)
+                            offsetX += pan.x
+                            offsetY += pan.y
+                        }
                     }
+
                 },
             contentAlignment = Alignment.Center
         ) {
@@ -57,14 +62,24 @@ fun Board(controller: GameController, onBack: () -> Unit = {}) {
                 if (board.isNotEmpty()) {
                     Row {
                         CornerBlock(controller)
-                        board[0].indices.forEach { column -> ColumnHints(controller, column) }
+                        board[0].indices.forEach { column ->
+                            val lastColumn = column + 1 == board[0].size
+
+                            ColumnHints(controller, column, lastColumn)
+                        }
                     }
 
                     board.forEachIndexed { rowIndex, row ->
                         Row {
-                            RowHints(controller, rowIndex)
+                            val lastRow = (rowIndex + 1) == board.size
+
+
+                            RowHints(controller, rowIndex, lastRow)
+
                             row.forEachIndexed { columnIndex, field ->
-                                Field(controller, rowIndex, columnIndex, field)
+                                val lastColumn = (columnIndex + 1) == board[0].size
+
+                                Field(controller, rowIndex, columnIndex, field, lastRow, lastColumn)
                             }
                         }
                     }

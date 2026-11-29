@@ -8,11 +8,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.lukasz.nonogram.NonogramStyle
 
 @Composable
-fun HeaderField(number: Int, isCorrect: Boolean = false, isMistake: Boolean = false) {
+fun HintField(number: Int, isCorrect: Boolean = false, isMistake: Boolean = false) {
 
     val label = number.toString()
     var color: Color = Color.Black
@@ -28,7 +29,8 @@ fun HeaderField(number: Int, isCorrect: Boolean = false, isMistake: Boolean = fa
         Text(
             text = label,
             color = color,
-            fontSize = (NonogramStyle.cellSize.value * 0.6f / LocalDensity.current.fontScale).sp
+            fontSize = (NonogramStyle.cellSize.value * 0.6f / LocalDensity.current.fontScale).sp,
+            fontWeight = FontWeight.Bold
         )
     }
 }

@@ -19,7 +19,8 @@ class GameController() : ViewModel() {
     var rowHeaderWidth = 80.dp
     var columnHeaderHeight = 80.dp
 
-    var currentTool by mutableStateOf(Fields.FULL)
+    var selectedFieldType by mutableStateOf(Fields.FULL)
+    var interactionMode by mutableStateOf(InteractionMode.DRAW)
 
     lateinit var database: LevelDatabase
 
@@ -43,6 +44,16 @@ class GameController() : ViewModel() {
 
         isSolved = level.finished
 
+        interactionMode = InteractionMode.DRAW
+
+        restartSelectedFieldType()
+
+        funCalculateBoardSize()
+    }
+
+    private fun funCalculateBoardSize() {
+        val hints = model.hints
+
         val maxColumnHints = hints.columns.maxOfOrNull { it.size } ?: 1
         columnHeaderHeight = NonogramStyle.cellSize.times(maxColumnHints)
 
@@ -56,11 +67,15 @@ class GameController() : ViewModel() {
                 fieldState.value = Fields.EMPTY
             }
         }
-        
-        currentTool = Fields.FULL
+
+        restartSelectedFieldType()
 
         isSolved = false
         saveChanges()
+    }
+
+    private fun restartSelectedFieldType() {
+        selectedFieldType = if (isSolved) Fields.NOT_SELECTED else Fields.FULL
     }
 
     fun getBoard(): List<List<Fields>> {
@@ -71,7 +86,7 @@ class GameController() : ViewModel() {
         }
     }
 
-    fun getTitle(): String {
+    fun getBoardTitle(): String {
         return if (isSolved) level.title else ""
     }
 
@@ -104,23 +119,32 @@ class GameController() : ViewModel() {
     }
 
     fun doAction(row: Int, column: Int) {
+        if (selectedFieldType == Fields.NOT_SELECTED) return
+
         val currentField = getField(row, column)
 
-        var newField = currentTool
+        var newField = selectedFieldType
 
-        if (currentField == currentTool) {
+        if (currentField == selectedFieldType) {
             newField = Fields.EMPTY
         }
 
         setField(row, column, newField)
         isSolved = model.isSolved()
 
-        if (isSolved) cleanupBoard()
+        if (isSolved) {
+            leaveOnlyFullBlockOnBoard()
+            selectedFieldType = Fields.NOT_SELECTED
+            interactionMode = InteractionMode.MOVE
+        }
 
         saveChanges()
     }
 
-    private fun cleanupBoard() {
+    /**
+     * Iterate over board and leave only full blocks
+     */
+    private fun leaveOnlyFullBlockOnBoard() {
         model.board.forEach { row ->
             row.forEach { fieldState ->
                 if (fieldState.value == Fields.DOTTED) fieldState.value = Fields.EMPTY

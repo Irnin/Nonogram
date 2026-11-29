@@ -78,7 +78,7 @@ fun Navigation(
 
         composable(route = Screen.GameScreen.route) {
             val color = if (gameController.isSolved) winColor else toolbarBackground
-            val title = gameController.getTitle()
+            val title = gameController.getBoardTitle()
 
             Screen(navController, title, color = color) {
                 Board(gameController) { navController.popBackStack() }

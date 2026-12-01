@@ -1,5 +1,6 @@
 package com.lukasz.nonogram.screens.game
 
+import android.util.Log
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,11 +17,14 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
 class GameController() : ViewModel() {
+
+    private val loggerTag = "GameController"
     var rowHeaderWidth = 80.dp
     var columnHeaderHeight = 80.dp
 
     var selectedFieldType by mutableStateOf(Fields.FULL)
     var interactionMode by mutableStateOf(InteractionMode.DRAW)
+
 
     lateinit var database: LevelDatabase
 
@@ -31,6 +35,7 @@ class GameController() : ViewModel() {
         private set
 
     private val model = GameModel()
+    private val solver = Solver(model)
 
     fun setLevel(level: LevelEntity) {
 
@@ -44,11 +49,22 @@ class GameController() : ViewModel() {
 
         isSolved = level.finished
 
-        interactionMode = InteractionMode.DRAW
+
+
+        interactionMode = if (isSolved) InteractionMode.MOVE else InteractionMode.DRAW
 
         restartSelectedFieldType()
 
         funCalculateBoardSize()
+    }
+
+    fun solve() {
+        Log.i(loggerTag, "User clicked on solve the puzzle")
+        if (solver.solve()) {
+            updateAfterAction()
+        } else {
+            Log.w(loggerTag, "Solver could not find a solution for level ${level.title}")
+        }
     }
 
     private fun funCalculateBoardSize() {
@@ -123,7 +139,10 @@ class GameController() : ViewModel() {
     }
 
     fun isSelectedForAction(row: Int, column: Int): Boolean {
-        return selectedFieldType != Fields.NOT_SELECTED && getField(row, column) == selectedFieldType
+        return selectedFieldType != Fields.NOT_SELECTED && getField(
+            row,
+            column
+        ) == selectedFieldType
     }
 
     fun doDragAction(row: Int, column: Int, erase: Boolean) {

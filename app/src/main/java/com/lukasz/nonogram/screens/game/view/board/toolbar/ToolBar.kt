@@ -45,24 +45,28 @@ fun ToolBar(controller: GameController) {
             ToolOption(fieldType == Fields.EMPTY) {
                 EmptyField(controller, false) {
                     controller.selectedFieldType = Fields.EMPTY
+                    controller.interactionMode = InteractionMode.DRAW
                 }
             }
 
             ToolOption(fieldType == Fields.FULL) {
                 FullField(controller, false) {
                     controller.selectedFieldType = Fields.FULL
+                    controller.interactionMode = InteractionMode.DRAW
                 }
             }
 
             ToolOption(fieldType == Fields.CROSSED) {
                 CrossedField(controller, false) {
                     controller.selectedFieldType = Fields.CROSSED
+                    controller.interactionMode = InteractionMode.DRAW
                 }
             }
 
             ToolOption(fieldType == Fields.DOTTED) {
                 DottedField(controller, false) {
                     controller.selectedFieldType = Fields.DOTTED
+                    controller.interactionMode = InteractionMode.DRAW
                 }
             }
 
@@ -80,7 +84,7 @@ fun ToolBar(controller: GameController) {
 
             ToolOption(false) {
                 SolveTool() {
-
+                    controller.solve()
                 }
             }
         }

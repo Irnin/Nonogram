@@ -4,12 +4,15 @@ import android.annotation.SuppressLint
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -32,19 +35,30 @@ fun Board(controller: GameController, onBack: () -> Unit = {}) {
     val board = controller.getBoard()
 
     var scale by remember { mutableFloatStateOf(1f) }
+    var viewportScale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
+    val columnCount = board.firstOrNull()?.size ?: 0
+    val boardWidth = controller.rowHeaderWidth + NonogramStyle.cellSize * columnCount
+    val boardHeight = controller.columnHeaderHeight + NonogramStyle.cellSize * board.size
+
+    LaunchedEffect(board.size, columnCount) {
+        scale = 1f
+        offsetX = 0f
+        offsetY = 0f
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .pointerInput(
                     controller.interactionMode,
                     board.size,
-                    board.firstOrNull()?.size
+                    columnCount,
+                    viewportScale
                 ) {
                     when (controller.interactionMode) {
                         InteractionMode.MOVE -> {
@@ -61,7 +75,7 @@ fun Board(controller: GameController, onBack: () -> Unit = {}) {
                             val columnHeaderHeightPx = controller.columnHeaderHeight.toPx()
 
                             val boardWidthPx =
-                                rowHeaderWidthPx + board[0].size * cellSizePx
+                                rowHeaderWidthPx + columnCount * cellSizePx
 
                             val boardHeightPx =
                                 columnHeaderHeightPx + board.size * cellSizePx
@@ -71,9 +85,11 @@ fun Board(controller: GameController, onBack: () -> Unit = {}) {
                             var eraseDuringDrag = false
 
                             fun cellAt(touch: Offset): Pair<Int, Int>? {
-                                val boardX = (touch.x - size.width / 2f - offsetX) / scale +
+                                val boardX = (touch.x - size.width / 2f - offsetX) /
+                                        (viewportScale * scale) +
                                         boardWidthPx / 2f
-                                val boardY = (touch.y - size.height / 2f - offsetY) / scale +
+                                val boardY = (touch.y - size.height / 2f - offsetY) /
+                                        (viewportScale * scale) +
                                         boardHeightPx / 2f
 
                                 if (boardX < rowHeaderWidthPx || boardY < columnHeaderHeightPx) {
@@ -174,14 +190,26 @@ fun Board(controller: GameController, onBack: () -> Unit = {}) {
                 },
             contentAlignment = Alignment.Center
         ) {
+            val fitScale = if (boardWidth.value > 0f && boardHeight.value > 0f) {
+                minOf(maxWidth / boardWidth, maxHeight / boardHeight, 1f)
+            } else {
+                1f
+            }
+            val effectiveScale = fitScale * scale
+            SideEffect { viewportScale = fitScale }
+
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offsetX
-                    translationY = offsetY
-                }
+                modifier = Modifier
+                    // Keep the full logical board width so Row constraints cannot compress
+                    // the final field column when it exceeds the viewport width.
+                    .requiredSize(boardWidth, boardHeight)
+                    .graphicsLayer {
+                        scaleX = effectiveScale
+                        scaleY = effectiveScale
+                        translationX = offsetX
+                        translationY = offsetY
+                    }
             ) {
 
                 if (board.isNotEmpty()) {

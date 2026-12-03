@@ -7,8 +7,7 @@ class Solver(private val model: GameModel) {
     private val loggerTag = "GameSolver"
 
     private fun generateCombinations(hints: List<Int>, size: Int): List<List<Boolean>> {
-        require(size >= 0) { "Line size cannot be negative: $size" }
-        require(hints.all { it >= 0 }) { "Hints must be non-negative: $hints" }
+
         require(hints.count { it == 0 } == 0 || hints.all { it == 0 }) {
             "Zero is valid only as the sole empty-line hint: $hints"
         }
@@ -16,14 +15,13 @@ class Solver(private val model: GameModel) {
         val runs = if (hints.isEmpty() || hints.all { it == 0 }) emptyList() else hints
         if (runs.isEmpty()) return listOf(List(size) { false })
 
-        val minimumLength = runs.sum() + runs.size - 1
-        if (minimumLength > size) return emptyList()
-
-        val result = mutableListOf<List<Boolean>>()
+        val combinations = mutableListOf<List<Boolean>>()
 
         fun place(runIndex: Int, earliestStart: Int, line: BooleanArray) {
+
+            // Warunek stopu
             if (runIndex == runs.size) {
-                result += line.toList()
+                combinations += line.toList()
                 return
             }
 
@@ -40,7 +38,7 @@ class Solver(private val model: GameModel) {
         }
 
         place(0, 0, BooleanArray(size))
-        return result
+        return combinations
     }
 
     fun solve(): Boolean {
